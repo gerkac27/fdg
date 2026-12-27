@@ -100,6 +100,7 @@ class LauncherApp:
         self.extra_var = tk.StringVar()
         self.bp_var = tk.BooleanVar(value=False)
         self.project_var = tk.StringVar()
+        self.retail_var = tk.BooleanVar(value=False)
 
         ttk.Label(game_frame, text="Исполняемый файл:").grid(row=0, column=0, sticky="w", **pad)
         ttk.Entry(game_frame, textvariable=self.exe_var).grid(row=0, column=1, columnspan=3, sticky="we", **pad)
@@ -135,6 +136,14 @@ class LauncherApp:
         ttk.Entry(game_frame, textvariable=self.project_var).grid(
             row=5, column=1, columnspan=4, sticky="we", **pad)
         ttk.Button(game_frame, text="Обзор...", command=self._browse_project).grid(row=5, column=5, sticky="w", **pad)
+
+        # Retail: обычная Steam-игра, мод лежит в папке Mods. Аргументы игре не передаём —
+        # хост/подключение делает меню мода внутри игры (консоль в релизе обычно закрыта).
+        ttk.Checkbutton(
+            game_frame,
+            text="Retail (Steam-игра + мод в Mods): запускать без аргументов, host/join — в меню мода",
+            variable=self.retail_var,
+        ).grid(row=6, column=0, columnspan=6, sticky="w", **pad)
 
         game_frame.columnconfigure(1, weight=1)
         game_frame.columnconfigure(3, weight=1)
@@ -187,6 +196,7 @@ class LauncherApp:
         self.extra_var.set(" ".join(profile.extra_args))
         self.bp_var.set(bool(profile.blueprint_mode))
         self.project_var.set(profile.editor_project or "")
+        self.retail_var.set(bool(profile.retail_mode))
         self.history_box["values"] = profile.recent_addresses
         if profile.recent_addresses:
             self.history_box.current(0)
@@ -220,6 +230,7 @@ class LauncherApp:
         profile.recent_addresses = list(self.profile.recent_addresses)
         profile.blueprint_mode = bool(self.bp_var.get())
         profile.editor_project = self.project_var.get().strip()
+        profile.retail_mode = bool(self.retail_var.get())
         return profile
 
     def _require_exe(self, profile: Profile) -> bool:
@@ -293,6 +304,9 @@ class LauncherApp:
         args = build_host_args(profile)
         lan_address = f"{local_lan_ip()}:{profile.port}"
         self._log(f"Адрес для друзей в локальной сети: {lan_address}")
+        if profile.retail_mode:
+            self._log("Retail-режим: в игре откройте раздел «Модификации» → уровень мода → кнопка «Хостить» "
+                      f"(порт {profile.port}, до {profile.max_players} игроков).")
         self._start_game(profile, args, f"Хостим на порту {profile.port} (до {profile.max_players} игроков)")
         remember_address(profile, f"127.0.0.1:{profile.port}")
         save_profile(profile)
@@ -315,6 +329,8 @@ class LauncherApp:
         self.history_box["values"] = profile.recent_addresses
 
         args = build_join_args(profile, addr)
+        if profile.retail_mode:
+            self._log(f"Retail-режим: в игре «Модификации» → мод → «Подключиться» → адрес {addr}.")
         self._start_game(profile, args, f"Подключаемся к {addr}")
 
     def _reconnect(self) -> None:

@@ -37,7 +37,9 @@ python -m unittest discover -s launcher/tests -v
 7. [docs/07_FRIEND_SETUP.md](docs/07_FRIEND_SETUP.md) — как играть с другом без официальной копии (легальные пути).
 8. [docs/08_QUICK_TEST_ACT1.md](docs/08_QUICK_TEST_ACT1.md) — «можно просто зайти в акт 1?» — нет: что нужно
    на самом деле и как проверить связь за 15 минут.
-9. [launcher/README.md](launcher/README.md) — лаунчер: запуск, сборка `.exe`, устройство.
+9. [docs/09_RETAIL_STEAM.md](docs/09_RETAIL_STEAM.md) — Steam-версия (app 521890) без Mod Kit у игроков:
+   мод ставится в саму игру, host/join — из меню мода.
+10. [launcher/README.md](launcher/README.md) — лаунчер: запуск, сборка `.exe`, устройство.
 
 ## Что уже поддержано
 
@@ -47,6 +49,8 @@ python -m unittest discover -s launcher/tests -v
   (`.github/workflows/build-launcher.yml`, артефакт `HNMPLauncher-windows`).
 * Запуск **через Mod Kit** (поле «Проект Mod Kit» → лаунчер сам ставит `.uproject` и `-game`).
 * **Blueprint-режим** подключения прямым URL.
+* **Retail-режим** лаунчера: обычная Steam-игра с модом в `Mods` — запуск без аргументов,
+  хост/подключение из меню мода внутри игры.
 
 ## Важное ограничение (честно)
 

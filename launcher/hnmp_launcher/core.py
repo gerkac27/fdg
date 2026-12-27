@@ -69,6 +69,9 @@ class Profile:
     blueprint_mode: bool = False
     #: Путь к .uproject — нужен, если запускаем через редактор/Mod Kit, а не игру.
     editor_project: str = ""
+    #: Retail-режим: обычная Steam-игра с модом в папке Mods. Игра запускается
+    #: без аргументов карты — хост/подключение делает само меню мода внутри игры.
+    retail_mode: bool = False
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False, indent=2)
@@ -245,9 +248,13 @@ def address_host(address: str) -> str:
 # Аргументы запуска
 # ---------------------------------------------------------------------------
 def _common_args(profile: Profile, role: str) -> List[str]:
-    """Общие аргументы. В Blueprint-режиме не передаём -hnmp_*: мод читает только URL."""
+    """Общие аргументы.
+
+    Blueprint- и retail-режимы не передают `-hnmp_*`: в первом мод читает только URL,
+    во втором хост/подключение делает меню мода внутри игры.
+    """
     args: List[str] = []
-    if not profile.blueprint_mode:
+    if not (profile.blueprint_mode or profile.retail_mode):
         args.extend([
             f"-hnmp_name={sanitize_name(profile.player_name)}",
             f"-hnmp_port={clamp_port(profile.port)}",
@@ -261,6 +268,10 @@ def _common_args(profile: Profile, role: str) -> List[str]:
 
 def build_host_args(profile: Profile) -> List[str]:
     """Хост: запускаем карту сразу как listen-сервер (это работает и в Blueprint-моде)."""
+    # Retail: игру запускаем «как обычно», сервер поднимает меню мода внутри игры.
+    if profile.retail_mode:
+        return _common_args(profile, "host")
+
     map_name = (profile.lobby_map or DEFAULT_MAP).strip()
     port = clamp_port(profile.port)
     max_players = clamp_max_players(profile.max_players)
@@ -279,6 +290,12 @@ def build_join_args(profile: Profile, address: Optional[str] = None) -> List[str
       и моду не нужно разбирать командную строку.
     """
     addr = normalize_address(address or profile.last_address, clamp_port(profile.port))
+
+    # Retail: адрес запомнили (он показывается в лаунчере), а подключение —
+    # в меню мода внутри игры.
+    if profile.retail_mode:
+        return _common_args(profile, "client")
+
     if profile.blueprint_mode:
         args = [addr]
     else:

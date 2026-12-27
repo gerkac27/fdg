@@ -148,6 +148,30 @@ class ArgsTests(unittest.TestCase):
         self.assertIn("HelloNeighbor.exe", preview)
 
 
+class RetailModeTests(unittest.TestCase):
+    """Retail (Steam-игра + мод в Mods): никаких аргументов карты и мода."""
+
+    def setUp(self):
+        self.profile = Profile(port=7800, retail_mode=True, player_name="Тест")
+
+    def test_host_args_plain_start(self):
+        args = build_host_args(self.profile)
+        self.assertFalse(any("?listen" in arg for arg in args))
+        self.assertFalse(any(arg.startswith("-hnmp_") for arg in args))
+        self.assertIn("-log", args)
+
+    def test_join_args_plain_start(self):
+        args = build_join_args(self.profile, "192.168.0.7")
+        self.assertFalse(any("192.168.0.7" in arg for arg in args))
+        self.assertFalse(any(arg.startswith("-hnmp_") for arg in args))
+
+    def test_retail_keeps_extra_args_and_resolution(self):
+        self.profile.extra_args = ["-nosound"]
+        args = build_host_args(self.profile)
+        self.assertIn("-nosound", args)
+        self.assertIn("-windowed", args)
+
+
 class EditorModeTests(unittest.TestCase):
     def test_detect_editor_like_exe(self):
         self.assertTrue(is_editor_exe("C:/Epic/UE4Editor.exe"))
