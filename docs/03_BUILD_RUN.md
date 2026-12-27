@@ -38,6 +38,28 @@ HNMPLeave            # выйти в меню
 4. Соберите мод штатным пайплайном Mod Kit (Package Mod / Cook Content) и запустите
    игру через меню модов.
 
+## Сборка лаунчера в `.exe`
+
+**Без локального Python (рекомендую):** запушьте ветку — GitHub Actions соберёт
+`HNMPLauncher.exe` на windows-раннере. Готовый файл: вкладка **Actions → build-launcher → run →
+Artifacts → `HNMPLauncher-windows`**. На пуш тега `v*` он ещё и прикрепляется к релизу.
+
+**Локально на Windows:**
+
+```bat
+cd launcher
+build_exe.bat
+:: результат: launcher\dist\HNMPLauncher.exe
+```
+
+**Вручную:**
+
+```bat
+python -m pip install pyinstaller
+python make_icon.py
+python -m PyInstaller --noconfirm --clean hnmp_launcher.spec
+```
+
 ## Вариант C. Лаунчер (оболочка запуска, работает с любым вариантом)
 
 ```bash
@@ -48,10 +70,14 @@ cd launcher && build_exe.bat
 
 Порядок проверки на двух машинах:
 
-1. **Машина A:** «Обзор...» → `HelloNeighbor.exe` (или `HNMPProto.exe`), порт `7777`, ник → **«Хостить»**.
+1. **Машина A:** «Обзор...» → `HelloNeighbor.exe` (или `HNMPProto.exe`, или `UE4Editor.exe` +
+   поле «Проект Mod Kit»), порт `7777`, «Макс. игроков» 2–4, ник → **«Хостить»**.
    В логе появится: `Адрес для друзей в локальной сети: 192.168.x.y:7777`.
 2. **Машина B:** тот же путь к игре, в поле адреса `192.168.x.y:7777` → **«Проверить связь»** (необязательно) → **«Подключиться»**.
 3. Обрыв/выход → **«Переподключиться»** на B.
+
+Для запуска **через Mod Kit/редактор** выберите его `.exe` и укажите `.uproject`:
+лаунчер поставит проект первым аргументом и добавит `-game` (standalone-режим UE4).
 
 Что лаунчер кладёт в командную строку:
 

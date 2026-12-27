@@ -32,8 +32,9 @@
 | `launcher/run_launcher.py` | Точка входа |
 | `launcher/hnmp_launcher/core.py` | Профиль, валидация, сборка аргументов, ping, `GameProcess` |
 | `launcher/hnmp_launcher/app.py` | Окно tkinter: поля, кнопки, лог |
-| `launcher/tests/test_core.py` | 28 unit-тестов логики |
-| `launcher/build_exe.bat` | Сборка `HNMPLauncher.exe` через PyInstaller |
+| `launcher/tests/test_core.py` | 36 unit-тестов логики |
+| `launcher/build_exe.bat` + `hnmp_launcher.spec` + `make_icon.py` | Сборка `HNMPLauncher.exe` (PyInstaller, своя иконка) |
+| `.github/workflows/build-launcher.yml` | CI: тесты + сборка `.exe` на windows-раннере, артефакт и релиз по тегу |
 
 ## Порядок включения (что наследует что)
 

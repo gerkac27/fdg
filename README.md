@@ -10,7 +10,7 @@ Clean-room прототип: сетевой слой **написан с нул�
 |---|---|
 | `Source/HNMPProto` | C++ модуль: сессия, GameMode/GameState/PlayerState/PlayerController, персонаж, дверь, предмет, HUD |
 | `Config` | LAN-подсистема, GameMode по умолчанию, раскладка ввода |
-| `launcher` | Оригинальный лаунчер на Python+tkinter: хост/подключение/реконнект, профиль, лог |
+| `launcher` | Оригинальный лаунчер (Python+tkinter): хост/подключение/реконнект, профиль, лог; собирается в `HNMPLauncher.exe` |
 | `docs` | План, список классов, сборка/запуск, чек-лист, допущения, Blueprint-путь |
 
 ## Быстрый старт (2 минуты)
@@ -34,7 +34,16 @@ python -m unittest discover -s launcher/tests -v
 4. [docs/04_CHECKLIST.md](docs/04_CHECKLIST.md) — чек-лист проверки прототипа.
 5. [docs/05_ASSUMPTIONS.md](docs/05_ASSUMPTIONS.md) — допущения и открытые вопросы.
 6. [docs/06_BLUEPRINT_PATH.md](docs/06_BLUEPRINT_PATH.md) — тот же дизайн в Blueprint, если C++ в Mod Kit недоступен.
-7. [launcher/README.md](launcher/README.md) — лаунчер: запуск, сборка `.exe`, устройство.
+7. [docs/07_FRIEND_SETUP.md](docs/07_FRIEND_SETUP.md) — как играть с другом без официальной копии (легальные пути).
+8. [launcher/README.md](launcher/README.md) — лаунчер: запуск, сборка `.exe`, устройство.
+
+## Что уже поддержано
+
+* **2–4 игрока** (сессия, `?MaxPlayers=`, `-hnmp_maxplayers`), матч стартует, когда готовы все клиенты.
+* **Лаунчер в `.exe`**: `launcher/build_exe.bat` локально или GitHub Actions
+  (`.github/workflows/build-launcher.yml`, артефакт `HNMPLauncher-windows`).
+* Запуск **через Mod Kit** (поле «Проект Mod Kit» → лаунчер сам ставит `.uproject` и `-game`).
+* **Blueprint-режим** подключения прямым URL.
 
 ## Важное ограничение (честно)
 
@@ -46,6 +55,12 @@ Hello Neighbor 1 — Blueprint-игра без публичного C++-исхо
   (Mod Kit пакует контент в `.pak`) — см. `docs/06_BLUEPRINT_PATH.md`.
 
 Ни один из путей не требует правки/подмены исполняемого файла игры.
+
+## Друг без официальной копии
+
+Легальные варианты (бесплатный Mod Kit, Steam Family Sharing, наш прототип без ассетов игры)
+описаны в [docs/07_FRIEND_SETUP.md](docs/07_FRIEND_SETUP.md). Сборки под нелегальные копии
+в проекте не будет: это обход лицензии и противоречит правилам задачи.
 
 ## Лицензия
 

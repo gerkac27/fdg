@@ -35,6 +35,8 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "HNMP|Args") FString JoinAddressArg;
 	UPROPERTY(BlueprintReadOnly, Category = "HNMP|Args") FString NameArg;
 	UPROPERTY(BlueprintReadOnly, Category = "HNMP|Args") int32 PortArg = 7777;
+	/** Максимум игроков в сессии (прототип рассчитан на 2–4). */
+	UPROPERTY(BlueprintReadOnly, Category = "HNMP|Args") int32 MaxPlayersArg = 4;
 
 	// ---------------------------------------------------------------
 	// Состояние, которое читают HUD и UI.
@@ -104,7 +106,7 @@ protected:
 	FString PendingHostMap;
 
 	int32 PendingPort = 7777;
-	int32 PendingMaxPlayers = 8;
+	int32 PendingMaxPlayers = 4;
 	bool bAutoConnectDone = false;
 
 	FDelegateHandle CreateSessionHandle;

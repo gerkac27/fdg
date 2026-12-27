@@ -36,9 +36,12 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "HNMP")
 	FString DefaultGameMap = TEXT("/Game/HNMP/Maps/L_HNMP_House");
 
-	/** Сколько "не-хостов" должно нажать Ready. 0 — старт без ожидания. */
-	UPROPERTY(EditDefaultsOnly, Category = "HNMP", meta = (ClampMin = "0", ClampMax = "8"))
-	int32 RequiredReadyClients = 1;
+	/**
+	 * true — матч стартует, когда ВСЕ подключённые клиенты нажали «готов».
+	 * false — хосту достаточно себя (удобно для отладки в одиночку).
+	 */
+	UPROPERTY(EditDefaultsOnly, Category = "HNMP")
+	bool bRequireAllClientsReady = true;
 
 	void NotifyAllPlayers(const FString& Message) const;
 	bool AreClientsReady() const;

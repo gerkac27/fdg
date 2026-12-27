@@ -21,8 +21,10 @@ from hnmp_launcher.core import (  # noqa: E402
     build_command_preview,
     build_host_args,
     build_join_args,
+    clamp_max_players,
     clamp_port,
     find_game_exe,
+    is_editor_exe,
     load_profile,
     normalize_address,
     remember_address,
@@ -72,6 +74,26 @@ class ClampPortTests(unittest.TestCase):
             clamp_port("порт")
 
 
+class MaxPlayersTests(unittest.TestCase):
+    def test_two_and_four_allowed(self):
+        self.assertEqual(clamp_max_players(2), 2)
+        self.assertEqual(clamp_max_players("4"), 4)
+
+    def test_out_of_range_rejected(self):
+        for bad in (1, 5, 32, "много"):
+            with self.assertRaises(LauncherError):
+                clamp_max_players(bad)
+
+    def test_profile_roundtrip_keeps_max_players(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            save_profile(Profile(max_players=2), base)
+            self.assertEqual(load_profile(base).max_players, 2)
+
+    def test_profile_ignores_bad_max_players(self):
+        self.assertEqual(Profile.from_dict({"max_players": 99}).max_players, 4)
+
+
 class NameTests(unittest.TestCase):
     def test_sanitize_matches_mod_rules(self):
         self.assertEqual(sanitize_name("Вася Пупкин"), "Вася_Пупкин")
@@ -87,7 +109,7 @@ class ArgsTests(unittest.TestCase):
 
     def test_host_args_start_listen_server(self):
         args = build_host_args(self.profile)
-        self.assertEqual(args[0], f"{DEFAULT_MAP}?listen?port=7800")
+        self.assertEqual(args[0], f"{DEFAULT_MAP}?listen?port=7800?MaxPlayers=4")
         self.assertIn("-hnmp_host", args)
         self.assertIn("-hnmp_port=7800", args)
         self.assertIn("-hnmp_name=Тест_Игрок", args)
@@ -97,6 +119,12 @@ class ArgsTests(unittest.TestCase):
         self.assertIn("-hnmp_autoconnect", args)
         self.assertIn("-hnmp_join=192.168.0.7:7800", args)
         self.assertNotIn("-hnmp_host", args)
+
+    def test_max_players_passed_to_host_and_client(self):
+        self.profile.max_players = 3
+        self.assertIn("-hnmp_maxplayers=3", build_host_args(self.profile))
+        self.assertIn("-hnmp_maxplayers=3", build_join_args(self.profile, "1.1.1.1"))
+        self.assertIn("MaxPlayers=3", build_host_args(self.profile)[0])
 
     def test_extra_args_appended(self):
         self.profile.extra_args = ["-nosound"]
@@ -112,12 +140,34 @@ class ArgsTests(unittest.TestCase):
     def test_blueprint_mode_host_keeps_listen_url(self):
         self.profile.blueprint_mode = True
         args = build_host_args(self.profile)
-        self.assertEqual(args[0], f"{DEFAULT_MAP}?listen?port=7800")
+        self.assertEqual(args[0], f"{DEFAULT_MAP}?listen?port=7800?MaxPlayers=4")
         self.assertNotIn("-hnmp_host", args)
 
     def test_preview_quotes_spaces(self):
         preview = build_command_preview("C:/Games/HN/HelloNeighbor.exe", ["-hnmp_name=a b"])
         self.assertIn("HelloNeighbor.exe", preview)
+
+
+class EditorModeTests(unittest.TestCase):
+    def test_detect_editor_like_exe(self):
+        self.assertTrue(is_editor_exe("C:/Epic/UE4Editor.exe"))
+        self.assertTrue(is_editor_exe("C:/Games/HelloNeighborModKit.exe"))
+        self.assertFalse(is_editor_exe("C:/Games/HelloNeighbor.exe"))
+
+    def test_editor_requires_uproject(self):
+        profile = Profile(game_exe="C:/Epic/UE4Editor.exe")
+        with self.assertRaises(LauncherError):
+            build_host_args(profile)
+
+    def test_editor_prepends_project_and_game_mode(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            uproject = Path(tmp) / "HNMPProto.uproject"
+            uproject.write_text("{}", encoding="utf-8")
+            profile = Profile(game_exe="C:/Epic/UE4Editor.exe", editor_project=str(uproject))
+            args = build_host_args(profile)
+            self.assertEqual(args[0], str(uproject))
+            self.assertIn("-game", args)
+            self.assertTrue(any("?listen" in arg for arg in args))
 
 
 class ProfileStorageTests(unittest.TestCase):

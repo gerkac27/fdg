@@ -25,6 +25,7 @@ from .core import (
     build_command_preview,
     build_host_args,
     build_join_args,
+    clamp_max_players,
     clamp_port,
     find_game_exe,
     load_profile,
@@ -94,9 +95,11 @@ class LauncherApp:
         self.map_var = tk.StringVar(value=DEFAULT_MAP)
         self.port_var = tk.StringVar(value="7777")
         self.name_var = tk.StringVar(value=DEFAULT_NAME)
+        self.max_var = tk.StringVar(value="4")
         self.addr_var = tk.StringVar()
         self.extra_var = tk.StringVar()
         self.bp_var = tk.BooleanVar(value=False)
+        self.project_var = tk.StringVar()
 
         ttk.Label(game_frame, text="Исполняемый файл:").grid(row=0, column=0, sticky="w", **pad)
         ttk.Entry(game_frame, textvariable=self.exe_var).grid(row=0, column=1, columnspan=3, sticky="we", **pad)
@@ -112,6 +115,12 @@ class LauncherApp:
         ttk.Label(game_frame, text="Ник:").grid(row=2, column=2, sticky="e", **pad)
         ttk.Entry(game_frame, textvariable=self.name_var, width=22).grid(row=2, column=3, sticky="w", **pad)
 
+        ttk.Label(game_frame, text="Макс. игроков:").grid(row=2, column=4, sticky="e", **pad)
+        ttk.Combobox(
+            game_frame, textvariable=self.max_var, values=["2", "3", "4"],
+            width=4, state="readonly",
+        ).grid(row=2, column=5, sticky="w", **pad)
+
         ttk.Label(game_frame, text="Доп. аргументы:").grid(row=3, column=0, sticky="w", **pad)
         ttk.Entry(game_frame, textvariable=self.extra_var).grid(row=3, column=1, columnspan=5, sticky="we", **pad)
 
@@ -120,6 +129,12 @@ class LauncherApp:
             text="Blueprint-режим: подключаться прямым URL (без аргументов мода)",
             variable=self.bp_var,
         ).grid(row=4, column=0, columnspan=6, sticky="w", **pad)
+
+        # Запуск через редактор/Mod Kit: первым аргументом идёт .uproject (нужно поле ниже).
+        ttk.Label(game_frame, text="Проект Mod Kit (.uproject):").grid(row=5, column=0, sticky="w", **pad)
+        ttk.Entry(game_frame, textvariable=self.project_var).grid(
+            row=5, column=1, columnspan=4, sticky="we", **pad)
+        ttk.Button(game_frame, text="Обзор...", command=self._browse_project).grid(row=5, column=5, sticky="w", **pad)
 
         game_frame.columnconfigure(1, weight=1)
         game_frame.columnconfigure(3, weight=1)
@@ -166,10 +181,12 @@ class LauncherApp:
         self.exe_var.set(profile.game_exe)
         self.map_var.set(profile.lobby_map or DEFAULT_MAP)
         self.port_var.set(str(profile.port))
+        self.max_var.set(str(profile.max_players))
         self.name_var.set(profile.player_name or DEFAULT_NAME)
         self.addr_var.set(profile.last_address or "")
         self.extra_var.set(" ".join(profile.extra_args))
         self.bp_var.set(bool(profile.blueprint_mode))
+        self.project_var.set(profile.editor_project or "")
         self.history_box["values"] = profile.recent_addresses
         if profile.recent_addresses:
             self.history_box.current(0)
@@ -196,11 +213,13 @@ class LauncherApp:
         profile.game_exe = self.exe_var.get().strip()
         profile.lobby_map = self.map_var.get().strip() or DEFAULT_MAP
         profile.port = clamp_port(self.port_var.get())
+        profile.max_players = clamp_max_players(self.max_var.get())
         profile.player_name = sanitize_name(self.name_var.get())
         profile.last_address = normalize_address(self.addr_var.get() or "127.0.0.1", profile.port)
         profile.extra_args = [part for part in self.extra_var.get().split() if part]
         profile.recent_addresses = list(self.profile.recent_addresses)
         profile.blueprint_mode = bool(self.bp_var.get())
+        profile.editor_project = self.project_var.get().strip()
         return profile
 
     def _require_exe(self, profile: Profile) -> bool:
@@ -238,6 +257,14 @@ class LauncherApp:
         if path:
             self.exe_var.set(path)
 
+    def _browse_project(self) -> None:
+        path = filedialog.askopenfilename(
+            title="Выберите .uproject проекта Mod Kit / прототипа",
+            filetypes=[("Unreal project", "*.uproject"), ("Все файлы", "*.*")],
+        )
+        if path:
+            self.project_var.set(path)
+
     def _autofind_exe(self) -> None:
         folder = filedialog.askdirectory(title="Выберите папку с игрой / Mod Kit")
         if not folder:
@@ -266,7 +293,7 @@ class LauncherApp:
         args = build_host_args(profile)
         lan_address = f"{local_lan_ip()}:{profile.port}"
         self._log(f"Адрес для друзей в локальной сети: {lan_address}")
-        self._start_game(profile, args, f"Хостим на порту {profile.port}")
+        self._start_game(profile, args, f"Хостим на порту {profile.port} (до {profile.max_players} игроков)")
         remember_address(profile, f"127.0.0.1:{profile.port}")
         save_profile(profile)
         self.profile = profile

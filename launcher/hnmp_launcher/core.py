@@ -25,6 +25,8 @@ from pathlib import Path
 from typing import Callable, Deque, List, Optional
 
 DEFAULT_PORT = 7777
+DEFAULT_MAX_PLAYERS = 4      # прототип рассчитан на 2–4 игрока
+MIN_PLAYERS, MAX_PLAYERS = 2, 4
 DEFAULT_MAP = "/Game/HNMP/Maps/L_HNMP_Lobby"
 DEFAULT_NAME = "Player"
 
@@ -57,6 +59,7 @@ class Profile:
     game_exe: str = ""
     lobby_map: str = DEFAULT_MAP
     port: int = DEFAULT_PORT
+    max_players: int = DEFAULT_MAX_PLAYERS
     player_name: str = DEFAULT_NAME
     last_address: str = f"127.0.0.1:{DEFAULT_PORT}"
     extra_args: List[str] = field(default_factory=list)
@@ -64,6 +67,8 @@ class Profile:
     #: Blueprint-режим: подключаемся прямым URL, без -hnmp_* аргументов мода
     #: (нужно, если мод сделан на Blueprint и не читает командную строку).
     blueprint_mode: bool = False
+    #: Путь к .uproject — нужен, если запускаем через редактор/Mod Kit, а не игру.
+    editor_project: str = ""
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False, indent=2)
@@ -77,6 +82,11 @@ class Profile:
             if key == "port":
                 try:
                     value = clamp_port(value)
+                except LauncherError:
+                    continue
+            if key == "max_players":
+                try:
+                    value = clamp_max_players(value)
                 except LauncherError:
                     continue
             if key in ("extra_args", "recent_addresses"):
@@ -133,6 +143,17 @@ def clamp_port(value) -> int:
     if not 1 <= port <= 65535:
         raise LauncherError("Порт должен быть в диапазоне 1..65535")
     return port
+
+
+def clamp_max_players(value) -> int:
+    """Ограничение прототипа: от 2 до 4 игроков."""
+    try:
+        players = int(str(value).strip())
+    except (TypeError, ValueError):
+        raise LauncherError(f"Максимум игроков должен быть числом, получено: {value!r}")
+    if not MIN_PLAYERS <= players <= MAX_PLAYERS:
+        raise LauncherError(f"Максимум игроков: {MIN_PLAYERS}..{MAX_PLAYERS}")
+    return players
 
 
 def sanitize_name(name: str) -> str:
@@ -230,6 +251,7 @@ def _common_args(profile: Profile, role: str) -> List[str]:
         args.extend([
             f"-hnmp_name={sanitize_name(profile.player_name)}",
             f"-hnmp_port={clamp_port(profile.port)}",
+            f"-hnmp_maxplayers={clamp_max_players(profile.max_players)}",
             f"-hnmp_role={role}",
         ])
     args.extend(["-log", "-windowed", "-ResX=1280", "-ResY=720"])
@@ -241,11 +263,12 @@ def build_host_args(profile: Profile) -> List[str]:
     """Хост: запускаем карту сразу как listen-сервер (это работает и в Blueprint-моде)."""
     map_name = (profile.lobby_map or DEFAULT_MAP).strip()
     port = clamp_port(profile.port)
-    args = [f"{map_name}?listen?port={port}"]
+    max_players = clamp_max_players(profile.max_players)
+    args = [f"{map_name}?listen?port={port}?MaxPlayers={max_players}"]
     if not profile.blueprint_mode:
         args.append("-hnmp_host")  # попросить мод объявить LAN-сессию
     args.extend(_common_args(profile, "host"))
-    return args
+    return _with_editor(profile, args)
 
 
 def build_join_args(profile: Profile, address: Optional[str] = None) -> List[str]:
@@ -265,7 +288,29 @@ def build_join_args(profile: Profile, address: Optional[str] = None) -> List[str
             f"-hnmp_join={addr}",
         ]
     args.extend(_common_args(profile, "client"))
-    return args
+    return _with_editor(profile, args)
+
+
+def is_editor_exe(exe: str) -> bool:
+    """Похоже ли, что запускаем редактор/Mod Kit, а не собранную игру."""
+    name = Path(exe or "").name.lower()
+    return "editor" in name or "modkit" in name
+
+
+def _with_editor(profile: Profile, args: List[str]) -> List[str]:
+    """Для редактора первым аргументом идёт .uproject, плюс режим -game (standalone)."""
+    if not is_editor_exe(profile.game_exe):
+        return args
+
+    project = (profile.editor_project or "").strip()
+    if not project:
+        raise LauncherError(
+            "Выбран редактор/Mod Kit: укажите путь к .uproject в поле «Проект Mod Kit»."
+        )
+    if not Path(project).exists():
+        raise LauncherError(f"Файл проекта не найден: {project}")
+
+    return [project] + args + ["-game"]
 
 
 def build_command_preview(exe: str, args: List[str]) -> str:

@@ -1,0 +1,56 @@
+name: build-launcher
+
+# Собираем HNMPLauncher.exe на настоящей Windows-машине GitHub.
+# Готовый файл лежит в артефактах запуска (Actions → run → Artifacts),
+# а при пуше тега v* ещё и прикрепляется к релизу.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Тесты лаунчера
+        run: python -m unittest discover -s launcher/tests -v
+
+      - name: Сборка .exe (PyInstaller)
+        working-directory: launcher
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller
+          python make_icon.py
+          python -m PyInstaller --noconfirm --clean hnmp_launcher.spec
+
+      - name: Проверка, что файл собрался
+        shell: pwsh
+        run: |
+          $exe = "launcher/dist/HNMPLauncher.exe"
+          if (-not (Test-Path $exe)) { throw "HNMPLauncher.exe не собран" }
+          Get-Item $exe | Format-List Name, Length
+
+      - name: Артефакт
+        uses: actions/upload-artifact@v4
+        with:
+          name: HNMPLauncher-windows
+          path: launcher/dist/HNMPLauncher.exe
+          if-no-files-found: error
+
+      - name: Прикрепить к релизу (только на тег)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: launcher/dist/HNMPLauncher.exe

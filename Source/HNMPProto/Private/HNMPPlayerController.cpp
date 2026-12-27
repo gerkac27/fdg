@@ -167,7 +167,7 @@ void AHNMPPlayerController::HNMPHost(const FString& MapName)
 	}
 	if (UHNMPGameInstance* GI = GetGameInstance<UHNMPGameInstance>())
 	{
-		GI->HostGame(MapName, GI->PortArg, 8);
+		GI->HostGame(MapName, GI->PortArg, GI->MaxPlayersArg);
 	}
 }
 

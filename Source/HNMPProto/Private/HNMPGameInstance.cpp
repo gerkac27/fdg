@@ -59,11 +59,15 @@ void UHNMPGameInstance::ParseCommandLine()
 	FParse::Value(*CmdLine, TEXT("hnmp_join="), JoinAddressArg);
 	FParse::Value(*CmdLine, TEXT("hnmp_name="), NameArg);
 	FParse::Value(*CmdLine, TEXT("hnmp_port="), PortArg);
+	FParse::Value(*CmdLine, TEXT("hnmp_maxplayers="), MaxPlayersArg);
 
 	if (PortArg <= 0 || PortArg > 65535)
 	{
 		PortArg = 7777;
 	}
+
+	// Прототип держит 2–4 игроков: больше — уже другой уровень нагрузки и тестов.
+	MaxPlayersArg = FMath::Clamp(MaxPlayersArg, 2, 4);
 	if (!JoinAddressArg.IsEmpty())
 	{
 		LastJoinAddress = JoinAddressArg;
@@ -91,7 +95,7 @@ void UHNMPGameInstance::TryAutoConnect()
 		// здесь достаточно объявить LAN-сессию, чтобы хост нашли другие игроки.
 		PendingHostMap = MapArg;
 		PendingPort = PortArg;
-		PendingMaxPlayers = 8;
+		PendingMaxPlayers = MaxPlayersArg;
 		CreateLanSession();
 	}
 }
@@ -103,7 +107,7 @@ void UHNMPGameInstance::HostGame(const FString& MapName, int32 Port, int32 MaxPl
 {
 	PendingHostMap = MapName.IsEmpty() ? MapArg : MapName;
 	PendingPort = (Port > 0 && Port <= 65535) ? Port : PortArg;
-	PendingMaxPlayers = FMath::Clamp(MaxPlayers, 2, 16);
+	PendingMaxPlayers = FMath::Clamp(MaxPlayers, 2, 4);
 
 	SetStatus(EHNMPSessionStatus::Creating,
 		FString::Printf(TEXT("Создаём сессию: карта %s, порт %d"), *PendingHostMap, PendingPort));

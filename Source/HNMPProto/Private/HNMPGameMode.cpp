@@ -111,16 +111,20 @@ bool AHNMPGameMode::AreClientsReady() const
 		return false;
 	}
 
-	int32 ReadyClients = 0;
-	for (const FHNMPLobbyEntry& Entry : GS->Lobby)
+	if (!bRequireAllClientsReady)
 	{
-		if (!Entry.bIsHost && Entry.bReady)
-		{
-			++ReadyClients;
-		}
+		return true; // режим отладки: хост может стартовать один
 	}
 
-	return ReadyClients >= RequiredReadyClients;
+	// Для 2–4 игроков честнее ждать всех: никто не «выпадет» из старта.
+	for (const FHNMPLobbyEntry& Entry : GS->Lobby)
+	{
+		if (!Entry.bIsHost && !Entry.bReady)
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 bool AHNMPGameMode::StartMatchAndTravel(const FString& GameMap)
@@ -132,7 +136,7 @@ bool AHNMPGameMode::StartMatchAndTravel(const FString& GameMap)
 
 	if (!AreClientsReady())
 	{
-		NotifyAllPlayers(FString::Printf(TEXT("Ждём готовность игроков: нужно %d"), RequiredReadyClients));
+		NotifyAllPlayers(TEXT("Ждём готовность игроков: не все нажали G"));
 		return false;
 	}
 

@@ -37,8 +37,9 @@
 * `AHNMPPlayerState` — имя, `bReady`, `bIsHost`, `JoinOrder`.
 * Клиент: `ServerSetReady` → сервер меняет `PlayerState` → `GameMode::RefreshLobby()`.
 * Старт матча: только хост (`ServerRequestStartMatch` + проверка `IsHostController`),
-  затем `ServerTravel("<map>?listen?port=...")`.
-* **Проверка:** оба игрока видят одинаковый список и статус «готов».
+  затем `ServerTravel("<map>?listen?port=...")`. Старт разрешён, когда готовы **все** клиенты
+  (`bRequireAllClientsReady`), максимум в сессии — **2–4 игрока** (`MaxPlayersArg`).
+* **Проверка:** все игроки видят одинаковый список и статус «готов».
 
 ## Шаг 5. Синхронизация дверей (эталонный «интерактивный актор»)
 
@@ -68,9 +69,16 @@
 * Профиль (`.exe`, карта, порт, ник) в `%APPDATA%/HNMPLauncher/profile.json`.
 * «Хостить» / «Подключиться» / «Переподключиться» / «Остановить игру».
 * Показ адреса в локальной сети, ICMP-проверка хоста, лог процесса, копирование команды.
-* **Проверка:** `python -m unittest discover -s launcher/tests -v` — 28 тестов зелёные.
+* **Проверка:** `python -m unittest discover -s launcher/tests -v` — 36 тестов зелёные.
 
 ---
+
+## Шаг 9. Сборка лаунчера в `.exe`
+
+* `launcher/hnmp_launcher.spec` (PyInstaller, `--onefile --windowed`, своя иконка).
+* Локально: `launcher/build_exe.bat`; без локального Python — GitHub Actions
+  (`.github/workflows/build-launcher.yml`, артефакт `HNMPLauncher-windows`, на тег `v*` — в релиз).
+* **Проверка:** `dist/HNMPLauncher.exe` запускается двойным щелчком, без консоли.
 
 ## Что осознанно НЕ делается на этом этапе
 
@@ -80,3 +88,4 @@
 | Полная переработка инвентаря/квестов | Сначала стабильный сетевой фундамент |
 | Античит и защита от читов | Прототип доверяет серверу, но не клиенту; полноценный античит — позже |
 | Steam P2P / matchmaking | Сначала LAN/прямой IP, как и просили |
+| Поддержка нелегальных копий игры | Обход лицензии; легальные пути — `docs/07_FRIEND_SETUP.md` |

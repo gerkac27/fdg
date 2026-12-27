@@ -13,7 +13,7 @@ python run_launcher.py          # Python 3.9+, Windows/Linux/macOS
 
 ## Что умеет
 
-* **Хостить** — запускает карту с `?listen?port=<порт>` и аргументами мода.
+* **Хостить** — запускает карту с `?listen?port=<порт>?MaxPlayers=<2..4>` и аргументами мода.
 * **Подключиться** — `ClientTravel` по адресу `ip[:port]` (мод читает `-hnmp_join`).
 * **Переподключиться** — закрывает игру и подключается на тот же адрес.
 * **Проверить связь** — ICMP-ping до машины хоста (честно: проверяется машина, а не UDP-порт).
@@ -21,16 +21,23 @@ python run_launcher.py          # Python 3.9+, Windows/Linux/macOS
 * **История адресов**, профиль в `%APPDATA%/HNMPLauncher/profile.json`
   (Linux/macOS: `~/.config/hnmp-launcher/profile.json`, можно переопределить `HNMP_LAUNCHER_HOME`).
 * **Blueprint-режим** — подключение прямым URL, без аргументов мода (см. `docs/06_BLUEPRINT_PATH.md`).
+* **Проект Mod Kit (.uproject)** — если выбран редактор/Mod Kit, лаунчер ставит проект первым
+  аргументом и добавляет `-game` (standalone-режим UE4).
+* **Сборка в `.exe`**: `build_exe.bat` (PyInstaller + своя иконка) либо GitHub Actions.
 * Показ вашего адреса в локальной сети после «Хостить».
 * Лог запущенного процесса и кнопка «Остановить игру» (SIGTERM/terminate → kill при зависании).
 
 ## Сборка в один .exe (Windows)
 
 ```bat
-pyinstaller --noconfirm --onefile --windowed --name HNMPLauncher run_launcher.py
+build_exe.bat
+:: внутри: python make_icon.py && python -m PyInstaller --noconfirm --clean hnmp_launcher.spec
 ```
 
-или просто `build_exe.bat`. Результат — `dist/HNMPLauncher.exe` (каталог `dist/` в .gitignore).
+Результат — `dist/HNMPLauncher.exe` (каталог `dist/` в .gitignore).
+
+Без локального Python: запушьте ветку и заберите артефакт **HNMPLauncher-windows** из
+GitHub Actions (`.github/workflows/build-launcher.yml`). На тег `v*` файл прикрепляется к релизу.
 
 ## Тесты
 
@@ -54,5 +61,6 @@ python -m unittest discover -s tests -v
 -hnmp_join=ip:port    адрес хоста
 -hnmp_port=7777       порт
 -hnmp_name=Nick       ник (пробелы заменяются на «_», мусорные символы вырезаются)
+-hnmp_maxplayers=4    максимум игроков (2..4)
 -hnmp_map=/Game/...   карта (используется модом для рекламы сессии)
 ```
