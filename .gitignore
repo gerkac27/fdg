@@ -1,0 +1,30 @@
+# UE4
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+*.VC.db
+*.opensdf
+*.sdf
+*.sln
+*.suo
+*.xcodeproj
+*.xcworkspace
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+build/
+dist/
+*.spec.bak
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Локальные артефакты прототипа
+launcher/dist/
+launcher/build/
+launcher/*.exe

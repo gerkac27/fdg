@@ -1,0 +1,17 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "4.18",
+	"Category": "",
+	"Description": "HNMP — оригинальный clean-room прототип кооперативного мультиплеера для Hello Neighbor 1 (Mod Kit / UE4).",
+	"Modules": [
+		{
+			"Name": "HNMPProto",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"AdditionalDependencies": [
+				"Engine",
+				"CoreUObject"
+			]
+		}
+	]
+}
