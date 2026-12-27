@@ -40,7 +40,8 @@ python -m unittest discover -s launcher/tests -v
 ## Что уже поддержано
 
 * **2–4 игрока** (сессия, `?MaxPlayers=`, `-hnmp_maxplayers`), матч стартует, когда готовы все клиенты.
-* **Лаунчер в `.exe`**: `launcher/build_exe.bat` локально или GitHub Actions
+* **Лаунчер в `.exe`**: готовый файл — [релиз v0.1.0](https://github.com/gerkac27/fdg/releases/download/v0.1.0/HNMPLauncher.exe) (~11 МБ, без установки);
+  пересобрать: `launcher/build_exe.bat` локально или GitHub Actions
   (`.github/workflows/build-launcher.yml`, артефакт `HNMPLauncher-windows`).
 * Запуск **через Mod Kit** (поле «Проект Mod Kit» → лаунчер сам ставит `.uproject` и `-game`).
 * **Blueprint-режим** подключения прямым URL.

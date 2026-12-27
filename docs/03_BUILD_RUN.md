@@ -40,6 +40,8 @@ HNMPLeave            # выйти в меню
 
 ## Сборка лаунчера в `.exe`
 
+**Уже собранный файл:** <https://github.com/gerkac27/fdg/releases/download/v0.1.0/HNMPLauncher.exe> (релиз `v0.1.0`).
+
 **Без локального Python (рекомендую):** запушьте ветку — GitHub Actions соберёт
 `HNMPLauncher.exe` на windows-раннере. Готовый файл: вкладка **Actions → build-launcher → run →
 Artifacts → `HNMPLauncher-windows`**. На пуш тега `v*` он ещё и прикрепляется к релизу.
