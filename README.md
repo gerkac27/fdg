@@ -35,7 +35,9 @@ python -m unittest discover -s launcher/tests -v
 5. [docs/05_ASSUMPTIONS.md](docs/05_ASSUMPTIONS.md) — допущения и открытые вопросы.
 6. [docs/06_BLUEPRINT_PATH.md](docs/06_BLUEPRINT_PATH.md) — тот же дизайн в Blueprint, если C++ в Mod Kit недоступен.
 7. [docs/07_FRIEND_SETUP.md](docs/07_FRIEND_SETUP.md) — как играть с другом без официальной копии (легальные пути).
-8. [launcher/README.md](launcher/README.md) — лаунчер: запуск, сборка `.exe`, устройство.
+8. [docs/08_QUICK_TEST_ACT1.md](docs/08_QUICK_TEST_ACT1.md) — «можно просто зайти в акт 1?» — нет: что нужно
+   на самом деле и как проверить связь за 15 минут.
+9. [launcher/README.md](launcher/README.md) — лаунчер: запуск, сборка `.exe`, устройство.
 
 ## Что уже поддержано
 
